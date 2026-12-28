@@ -5,6 +5,12 @@ eider-profiler shares its major.minor version with the Eider toolchain (eider-la
 toolchain with another major.minor, and `report` and `diff` warn about a profile written by
 one.
 
+## Unreleased
+
+- On Windows, `scripts/build.sh` links the toolchain's `core` and `std` as junctions: Git's `ln` copied them, so that a second build
+  failed or used an old copy.
+- The tests run on Windows, where each task is a thread and Ctrl+C is what ends a server in order.
+
 ## 0.10.0
 
 For Eider 0.10: the version and the `eider` series move to 0.10 with the toolchain; no source changes.

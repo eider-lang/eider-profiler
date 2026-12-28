@@ -34,6 +34,7 @@ mkdir -p "$T"
 EIDER_CACHE=off
 export EIDER_CACHE
 fail=0
+windows=; case $(uname -s) in MINGW* | MSYS* | CYGWIN*) windows=1 ;; esac
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
 # has FILE PATTERN WHAT: FILE has a line matching the extended regex PATTERN
@@ -98,9 +99,13 @@ has "$T/mutex.out" '^960$' "mutex: the program's own output"
 if "$E" record -o "$T/tasks.prof" -- tests/programs/tasks.ei > "$T/tasks.out" 2> "$T/tasks.err"; then
   "$E" report "$T/tasks.prof" > "$T/tasks.report" || bad "report tasks"
   has "$T/tasks.out" '^210$' "tasks: the program's own output"
-  has "$T/tasks.report" '^Timer waits of tasks' "tasks: the timer waits have a table"
-  has "$T/tasks.report" '^Descriptor waits of tasks' "tasks: the descriptor waits have a table"
-  has "$T/tasks.report" '^Task.join waits' "tasks: the joins have a table"
+  if [ -n "$windows" ]; then
+    echo "skip tasks: the tables of their waits: on Windows each task is a thread"
+  else
+    has "$T/tasks.report" '^Timer waits of tasks' "tasks: the timer waits have a table"
+    has "$T/tasks.report" '^Descriptor waits of tasks' "tasks: the descriptor waits have a table"
+    has "$T/tasks.report" '^Task.join waits' "tasks: the joins have a table"
+  fi
   has "$T/tasks.report" '^ +20 +.* main +tests/programs/tasks.ei:25$' "tasks: 20 tasks ended, counted at the spawn in main"
 else
   bad "record tasks"; cat "$T/tasks.err"
@@ -141,7 +146,7 @@ else
   KVSTORE_PROFILING=true EIDER_PROF="$T/kv.prof" "$T/kvstore" $port > "$T/kv.log" 2>&1 &
   pid=$!
   sleep 1
-  "$L" --port $port --threads 8 --seconds 3 --keys 300 \
+  "$L" --port $port --threads 8 --seconds 6 --keys 300 \
     --req 'POST /rpc {"jsonrpc":"2.0","method":"kv.put","params":["k{n}","value-{n}"],"id":1}' \
     --req 'POST /rpc {"jsonrpc":"2.0","method":"kv.get","params":["k{n}"],"id":2}' \
     --req 'GET /kv/k{n}' \
@@ -152,7 +157,8 @@ else
   curl -s -o "$T/live.prof" -w '%{http_code}\n' "http://127.0.0.1:$port/debug/profile?seconds=1" > "$T/live.code" 2>/dev/null || echo "no curl" > "$T/live.code"
   curl -s -o "$T/heap.prof" -w '%{http_code}\n' "http://127.0.0.1:$port/debug/heap" > "$T/heap.code" 2>/dev/null || echo "no curl" > "$T/heap.code"
   wait $lpid
-  kill -TERM $pid
+  # Windows has no SIGTERM: a program is ended at once, and writes no profile
+  if [ -n "$windows" ]; then kill -INT $pid; else kill -TERM $pid; fi
   wait $pid
   has "$T/load.out" '^requests [1-9][0-9]* errors 0 ' "kvstore: the load ran without errors ($(cat "$T/load.out"))"
   "$E" report "$T/kv.prof" --by route > "$T/kv.report" 2>&1 || bad "kvstore: report"

@@ -27,8 +27,19 @@ done
 export EIDER_PKG_OVERRIDE
 eider_pkg -C "$here" fetch > /dev/null
 mkdir -p "$here/target/bin"
-ln -sfn "$toolchain/core" "$here/target/core"
-ln -sfn "$toolchain/std" "$here/target/std"
+# link <directory> <name>: a symbolic link; on Windows, where Git's ln copies the directory and a
+# symbolic link needs a privilege, a junction
+link() {
+  case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*)
+      [ ! "$2" -ef "$1" ] || return 0
+      if [ -L "$2" ]; then cmd //c rmdir "$(cygpath -w "$2")"; else rm -rf "$2"; fi # of another toolchain, or a copy
+      cmd //c mklink //J "$(cygpath -w "$2")" "$(cygpath -w "$1")" > /dev/null ;;
+    *) ln -sfn "$1" "$2" ;;
+  esac
+}
+link "$toolchain/core" "$here/target/core"
+link "$toolchain/std" "$here/target/std"
 ei build "$here/main.ei" -o "$here/target/bin/eider-profiler"
 ei build "$here/loadgen.ei" -o "$here/target/bin/eider-loadgen"
 echo "built $here/target/bin/eider-profiler, eider-loadgen (Eider $theirs at $toolchain; $chosen)"
