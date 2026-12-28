@@ -5,6 +5,11 @@ eider-profiler shares its major.minor version with the Eider toolchain (eider-la
 toolchain with another major.minor, and `report` and `diff` warn about a profile written by
 one.
 
+## 0.11.1
+
+- `report`, `diff` and the other commands no longer warn that a profile of the matching Eider is of another version, and `--version`
+  and `--help` give the right version: the tool still called itself 0.2.0. It now takes its version from `VERSION` when it is built (#3).
+
 ## 0.11.0
 
 For Eider 0.11: the version and the `eider` series move to 0.11 with the toolchain.

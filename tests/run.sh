@@ -40,12 +40,23 @@ bad() { echo "FAIL $1"; fail=1; }
 # has FILE PATTERN WHAT: FILE has a line matching the extended regex PATTERN
 has() { if grep -Eq -- "$2" "$1"; then ok "$3"; else bad "$3 (no /$2/ in $1)"; sed -n 1,40p "$1"; fi; }
 
-# 1. fixtures
+# the version is VERSION's, in --version, --help and (below) the warning about a profile of
+# another major.minor
+version=$(cat VERSION)
+"$E" --version > "$T/version.out"
+has "$T/version.out" "^eider-profiler $version \\(Eider ${version%.*}\\.x, " "--version is VERSION's"
+"$E" --help > "$T/help.out"
+has "$T/help.out" "^eider-profiler $version: " "--help names VERSION's version"
+
+# 1. fixtures (their profiles are of Eider 0.1 and 0.2, so each command warns; the goldens
+# have X.Y for this version's major.minor)
 F=tests/fixtures
 golden() {
   name=$1; shift
-  "$E" "$@" > "$T/$name.got" 2>&1
-  echo "exit $?" >> "$T/$name.got"
+  "$E" "$@" > "$T/$name.raw" 2>&1
+  code=$?
+  sed "s/goes with Eider ${version%.*}\\.x\$/goes with Eider X.Y.x/" "$T/$name.raw" > "$T/$name.got"
+  echo "exit $code" >> "$T/$name.got"
   if [ -n "$BLESS" ]; then cp "$T/$name.got" "$F/$name.out"; fi
   if cmp -s "$T/$name.got" "$F/$name.out"; then ok "fixture $name"; else bad "fixture $name"; diff "$F/$name.out" "$T/$name.got" | head -20; fi
 }
@@ -70,7 +81,8 @@ for p in cpu cow_bench mutex; do
   if ! "$E" record -o "$T/$p.prof" -- "tests/programs/$p.ei" > "$T/$p.out" 2> "$T/$p.err"; then
     bad "record $p"; cat "$T/$p.err"; continue
   fi
-  "$E" report "$T/$p.prof" > "$T/$p.report" || bad "report $p"
+  "$E" report "$T/$p.prof" > "$T/$p.report" 2> "$T/$p.warn" || bad "report $p"
+  if [ -s "$T/$p.warn" ]; then bad "$p: no warning about this toolchain's own profile"; cat "$T/$p.warn"; else ok "$p: no warning about this toolchain's own profile"; fi
   "$E" flame "$T/$p.prof" -o "$T/$p.html" || bad "flame $p"
   "$E" folded "$T/$p.prof" > "$T/$p.folded" || bad "folded $p"
 done

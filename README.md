@@ -112,7 +112,6 @@ All options, and how to read each table, are in [docs/reference.md](docs/referen
   case, ran 44% longer. With everything on it was 37% and 72%. Leave `cpu` on in a service, and turn `mem` on to investigate.
 - **Small functions can be missing.** Straight-line functions that call nothing count for their caller, as if inlined.
 - **Leaks are shown only after a normal end of `main`.** In a snapshot of a running program the same table is the live heap.
-- **A wrong warning.** This release prints that it "goes with Eider 0.2.x" when it reads a profile. The reports are not affected.
 
 ## Development
 

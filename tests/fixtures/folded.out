@@ -1,3 +1,4 @@
+eider-profiler: warning: tests/fixtures/small.prof was written by Eider 0.2.0, this eider-profiler goes with Eider X.Y.x
 main:10;serve:20;router.handle:30;get_todo:41 60
 main:10;serve:20;router.handle:30;get_todo:42;bytes.append:95 20
 main:10;serve:20;router.handle:30;list_todos:51;bytes.append:95 40

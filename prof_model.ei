@@ -11,8 +11,7 @@ import std.bytes
 import json
 
 pub const FORMAT: i64 = 1
-/// this tool's version (VERSION; the same major.minor as the toolchain it goes with)
-pub const TOOL_VERSION: str = "0.2.0"
+const VERSION_FILE: str = comptime embed("VERSION")
 /// the fn id of the frame that marks a stack cut short (deeper than the runtime keeps)
 pub const TRUNC: u32 = 4294967295
 
@@ -169,6 +168,9 @@ pub fn parse(text: List[u8]) -> Result[Profile, List[u8]] {
 }
 
 /// `major.minor` of a version `major.minor.patch` (the text up to the second dot).
+/// this tool's version (the VERSION file; the same major.minor as the toolchain it goes with)
+pub fn tool_version() -> List[u8] { bytes.trim(sys.lit(VERSION_FILE)) }
+
 pub fn major_minor(v: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut dots = 0

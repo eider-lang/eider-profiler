@@ -24,9 +24,10 @@ fn s(x: str) -> List[u8] { sys.lit(x) }
 fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
 
 fn usage() -> List[u8] {
-    let mut t: List[u8] = List.new()
+    let mut t = s("eider-profiler ")
+    bytes.append(inout t, m.tool_version())
     for l in [
-        "eider-profiler 0.2.0: profiles of Eider programs (built with `eiderc build|run --profile`)",
+        ": profiles of Eider programs (built with `eiderc build|run --profile`)",
         "  eider-profiler --version                     the version (it goes with Eider of the same major.minor)",
         "",
         "usage:",
@@ -76,13 +77,13 @@ fn load(path: List[u8]) -> m.Profile uses io, fs {
     match m.parse(text) {
         Ok(p) => {
             // a profile from another major.minor of the toolchain may mean other things
-            if p.version.len() > 0 && !bytes.eq(m.major_minor(p.version), m.major_minor(s(m.TOOL_VERSION))) {
+            if p.version.len() > 0 && !bytes.eq(m.major_minor(p.version), m.major_minor(m.tool_version())) {
                 let mut w = s("eider-profiler: warning: ")
                 bytes.append(inout w, path)
                 bytes.append(inout w, s(" was written by Eider "))
                 bytes.append(inout w, p.version)
                 bytes.append(inout w, s(", this eider-profiler goes with Eider "))
-                bytes.append(inout w, m.major_minor(s(m.TOOL_VERSION)))
+                bytes.append(inout w, m.major_minor(m.tool_version()))
                 bytes.append(inout w, s(".x"))
                 io.errln(w)
             }
@@ -127,9 +128,9 @@ fn parse_args() -> Args uses io {
         let has_next = i < argv.len()
         if is(x, "--version") || is(x, "-V") {
             let mut v = s("eider-profiler ")
-            bytes.append(inout v, s(m.TOOL_VERSION))
+            bytes.append(inout v, m.tool_version())
             bytes.append(inout v, s(" (Eider "))
-            bytes.append(inout v, m.major_minor(s(m.TOOL_VERSION)))
+            bytes.append(inout v, m.major_minor(m.tool_version()))
             bytes.append(inout v, s(".x, profile format 1)"))
             io.outln(v)
             env.exit(0)
