@@ -1,147 +1,128 @@
 # eider-profiler
 
-Reports, flame graphs, folded stacks and diffs of the profiles that Eider programs write when
-they are built with `eiderc build|run --profile` (eider-lang `docs/runtime.md`, "Profiler").
-Written in Eider. Two uses are first-class:
+**Shows where an [Eider](https://github.com/eider-lang/eider-lang) program spends its time and memory: reports, flame graphs and
+comparisons, for command-line programs and running services.**
 
-- **the language itself**: the compiler, std and the runtime, where allocation and
-  copy-on-write counts are deterministic and can gate regressions;
-- **applications such as web services**: cheap enough to leave on, captured on demand from a
-  running process, and split per endpoint by labels.
+[Get started](#get-started) · [Reference](docs/reference.md) · [How it works](docs/profiler.md) · [A sample report](docs/sample-kvstore-report.txt)
+
+> [!WARNING]
+> **Alpha.** The reports and options change with Eider's minor versions: a profiler goes with the toolchain of the same MAJOR.MINOR. There
+> are no binaries to download yet, so you build it from source. Recording slows a program down, and how much depends on what you record:
+> see [Limits](#limits).
+
+- **Time and memory in one file.** CPU samples, allocations, lock and channel waits, spawns, and what was never freed, with Eider names
+  and source positions.
+- **The hidden copies.** A shared list or string is copied when one holder changes it. The report counts those copies and says where.
+- **Flame graphs you can send.** One HTML file with zoom and search, which loads nothing from the network.
+- **For running services.** Take a profile from a live process with a signal or over HTTP, and split it by route.
+- **A check for CI.** `diff --check` fails when a program allocates or copies more than before. Those counts don't depend on the machine's
+  speed.
+- **Works with other tools.** `folded` writes the stacks that flamegraph.pl, speedscope and inferno read, and `--json` gives the numbers.
+
+## Get started
+
+You need [Eider](https://github.com/eider-lang/eider-lang#get-started) 0.11 and clang 17 or newer.
 
 ```sh
-sh scripts/build.sh                                      # target/bin/eider-profiler, eider-loadgen
-target/bin/eider-profiler record -- prog.ei args...      # build with --profile, run, write eider.prof
-target/bin/eider-profiler report eider.prof              # tables
-target/bin/eider-profiler flame eider.prof -o flame.html # an interactive flame graph
+git clone https://github.com/eider-lang/eider-profiler.git
+cd eider-profiler
+sh scripts/build.sh          # target/bin/eider-profiler and target/bin/eider-loadgen
+export PATH="$PWD/target/bin:$PATH"
 ```
+
+Build a program with `--profile` and run it. It writes `eider.prof` when it ends:
+
+```sh
+eider build prog.ei --profile -o prog
+./prog
+eider-profiler report eider.prof                # tables
+eider-profiler flame eider.prof -o flame.html   # an interactive flame graph
+```
+
+## Examples
+
+### Which function is slow?
+
+`hot` does five times the work of `warm`:
+
+```rust
+fn hot(n: i64) -> i64 {
+    let mut s: i64 = 0
+    for i in 0..n { s = (s + i * i) % 1000003 }
+    s
+}
+
+fn warm(n: i64) -> i64 {
+    let mut s: i64 = 0
+    for i in 0..n { s = (s + i) % 999983 }
+    s
+}
+
+fn main() uses io {
+    print(hot(150000000) + warm(30000000))
+}
+```
+
+The report begins with the functions that took the time (`--top 3` keeps the tables short):
+
+```text
+Top functions by self time (cpu samples)
+----------------------------------------
+ self%      self   total%     total  function  file
+ 80.0%  363.6 ms    80.0%  363.6 ms  hot       prog.ei
+ 20.0%   90.9 ms    20.0%   90.9 ms  warm      prog.ei
+  0.0%      0 ns   100.0%  454.5 ms  main      prog.ei
+```
+
+### Did a change make it allocate more?
+
+Record the program before and after the change, and compare. The exit code is 1 when a count grew:
+
+```sh
+EIDER_PROF=before.prof ./prog
+# change the program and build it again
+EIDER_PROF=after.prof ./prog
+eider-profiler diff before.prof after.prof --check
+```
+
+### What is a service doing right now?
+
+```sh
+kill -USR2 <pid>             # writes the profile so far, and the service goes on
+eider-profiler report eider.prof --by route
+```
+
+Routes, profiles over HTTP and a load generator are in [Profiling a service](docs/reference.md#profiling-a-service).
 
 ## Commands
 
-| Command | What |
+| Command | What it does |
 |---|---|
-| `report <file> [--top N] [--label k=v] [--by key] [--json]` | top functions by self and total time, hot lines, CPU per label value (`--by route`), allocation sites with live bytes, copy-on-write unshares, `.copy()` calls, List growth and Map rehashes, Drop calls, lock and channel waits, spawns, the heap over time, and leaks at exit, with Eider source positions |
-| `flame <file> -o out.html [--kind K] [--label k=v]` | one self-contained HTML file (inline SVG and a small script, nothing loaded from the network) with a flame graph per kind: `cpu` (samples), `alloc` (bytes, sampled every 512 KiB), `cow` (bytes copied), `lock` and `recv` (ns waited); click to zoom, search by regex |
-| `folded <file> [--kind K] [--label k=v] [--lines]` | Brendan Gregg's folded stacks (`main;f;g 12`), for flamegraph.pl, speedscope, inferno |
-| `diff <a> <b> [--top N] [--check] [--tolerance PCT] [--json]` | totals, self time by function, bytes allocated and copy-on-write bytes by site, a against b; `--check` exits 1 when a deterministic count grew by more than PCT percent (default 0) |
-| `record [-o file] [--profile=cpu,mem,conc] [--hz N] [--wall] -- <prog.ei> [args...]` | builds the program with `--profile` ($EIDERC, else `$EIDER_LANG/target/eiderc-next`, else `eiderc`), runs it with the arguments and writes the profile (default `eider.prof`); exits with the program's code |
+| `report` | tables: functions, hot lines, allocations, copies, waits, leaks |
+| `flame` | a flame graph as one HTML file |
+| `folded` | folded stacks for other tools |
+| `diff` | two profiles side by side; `--check` for CI |
+| `record` | builds a program with `--profile`, runs it and writes the profile. Set `EIDERC` to the toolchain's `bin/eiderc` if `eiderc` is not on your `PATH` |
 
-`--json` gives `report` as one JSON object (`summary`, `functions`, `sites_<kind>`, `leaks`,
-`by_label`) and `diff` as `{"metrics": [{name, a, b, gated, regressed}]}`.
+All options, and how to read each table, are in [docs/reference.md](docs/reference.md).
 
-Reading a report:
+## Limits
 
-- **self** is time with the function innermost, **total** time with it anywhere on the stack.
-  A sample is `period_ns` of CPU time (10.1 ms at 99 Hz), or of wall time with
-  `EIDER_PROF_CLOCK=wall`.
-- Straight-line functions that call nothing have no frame of their own: their time and
-  events count for the caller, at the line of the call (as if inlined).
-- **Copy-on-write unshares** are the hidden copies of Eider's value semantics: a String, List,
-  Map or Box shared by two values and then changed through one of them is copied first. They
-  usually mean a value is kept in two places (a copy in a record and a local, a value sent to
-  a thread: values are made unique before they cross threads).
-- **Leaks at exit** are shown only when `main` returned normally (`clean_exit`); in a snapshot
-  of a running program the same table is the live heap by allocation site.
+- **Recording costs time.** With `--profile=cpu` a key-value service under load lost 3.6% of its throughput, and the compiler, the worst
+  case, ran 44% longer. With everything on it was 37% and 72%. Leave `cpu` on in a service, and turn `mem` on to investigate.
+- **Small functions can be missing.** Straight-line functions that call nothing count for their caller, as if inlined.
+- **Leaks are shown only after a normal end of `main`.** In a snapshot of a running program the same table is the live heap.
+- **A wrong warning.** This release prints that it "goes with Eider 0.2.x" when it reads a profile. The reports are not affected.
 
-## Profiling the language
-
-In eider-lang:
+## Development
 
 ```sh
-sh scripts/profile-compiler.sh                  # eiderc emit-c compiler/main.ei with --profile
-                                                # -> target/prof/eiderc.{prof,report.txt,flame.html}
-sh scripts/profile-compiler.sh --save-baseline  # on the revision to compare against
-sh scripts/profile-compiler.sh --check          # after the change: diff --check against it
-PROFILE=1 sh scripts/bench.sh                   # one profile per benchmark (target/bench-prof)
+sh tests/run.sh     # build, then profile real programs and check what the reports say
 ```
 
-The regression check gates only what is deterministic for a deterministic input: allocations,
-bytes allocated, copy-on-write unshares and bytes, `.copy()` calls, List growth, Map rehashes,
-Drop calls. Time, samples and the peak heap are shown but never gated (they are noisy). It is
-optional, not part of eider-lang's `verify.sh` (decision C205 there): a compiler change that
-allocates more on purpose is reviewed, not blocked.
+The files, the toolchain and the dependencies are in [docs/development.md](docs/development.md), the design and the file format in
+[docs/profiler.md](docs/profiler.md).
 
-What the compiler's own profile showed when this was written (eiderc compiling itself): about
-a sixth of its CPU time in `sys.lit` (turning a `str` literal into a `List[u8]` one byte at a
-time through the C core, 1.35 M calls, 27 MiB) and `lower.put` (appending to the output),
-List growth of the output buffers (`lower.putb`, `lex.run`, `parse.add`: 20 MiB each in a few
-hundred doublings), 1.7 M `.copy()` calls (mostly the lexer's and parser's `let x = place.copy()`),
-and copy-on-write unshares in `intern.intern` (the interner's table, 0.5 MiB) and the checker's
-`lv_loop`. See eider-lang `docs/compiler.md`, "Compile speed".
-
-## Profiling a service
-
-Build the service with `--profile`, then any of:
-
-- **at exit**: stop it (SIGTERM, Ctrl-C): `eider.prof` (or `$EIDER_PROF`) is written.
-- **SIGUSR2**: `kill -USR2 <pid>` writes the profile so far, and the service goes on.
-- **over HTTP**, opt-in: eider-http's `profiling.mount(inout router, opts)` with
-  `opts.enabled = true` adds `GET /debug/profile?seconds=N` (a fresh N-second recording) and
-  `GET /debug/heap` (the live heap now). Local host only unless `opts.remote`.
-- **labels**: `profiling.label_routes(inout router)` labels every request with `method` and
-  `route` (the pattern); `jsonrpc` adds `rpc` (the method). `report --by route` and
-  `flame --label route=/kv/:key` split by them. In code: `profile.with_label("job", "resize", || ...)`.
-
-eider-rpc's examples/kvstore does all of it (`KVSTORE_PROFILING=true` turns the endpoints on). With the load
-generator in this repository:
-
-```sh
-(cd ../eider-rpc && sh scripts/build.sh)           # fetches examples/kvstore's dependencies
-EIDER_CACHE=off eider build ../eider-rpc/examples/kvstore/main.ei --profile -o kvstore
-KVSTORE_PROFILING=true EIDER_PROF=kv.prof ./kvstore 18431 &
-target/bin/eider-loadgen --port 18431 --threads 8 --seconds 4 --keys 500 \
-  --req 'POST /rpc {"jsonrpc":"2.0","method":"kv.put","params":["k{n}","v{n}"],"id":1}' \
-  --req 'POST /rpc {"jsonrpc":"2.0","method":"kv.get","params":["k{n}"],"id":2}' \
-  --req 'GET /kv/k{n}'
-curl -s 'localhost:18431/debug/profile?seconds=2' -o live.prof   # meanwhile, from another shell
-kill -TERM %1                                                     # writes kv.prof
-target/bin/eider-profiler report kv.prof --by route
-```
-
-`docs/sample-kvstore-report.txt` is such a report. It shows the service's real hot spot:
-`sync.Lock[kv.Kv].with` copying the whole store on every request (52 M copy-on-write unshares,
-2.4 GiB copied in 4.5 s, half the CPU samples at `std/sync.ei:42`), because the Lock is a one-value channel and a value is made unique
-before it crosses threads, so each `send` of the store back into the Lock copies every key
-and value that the request's copy still shares.
-
-Overhead (eider-lang `docs/runtime.md`, "Profiler / Overhead"): sampling itself at 99 Hz is
-below 1%; the cost is the shadow stack and, with `mem`, counting every allocation. With
-`--profile=cpu`, kvstore under load loses 3.6% of its throughput and eiderc (the worst case:
-very many tiny calls) runs 44% longer; with everything on, 37% and 72%. Leave
-`--profile=cpu` (or `cpu,conc`) on in a service; turn `mem` on to investigate.
-
-## Layout
-
-| File | What |
-|---|---|
-| `main.ei` | the command line |
-| `prof_model.ei` | the profile file (format version 1) read into memory; names, positions, labels |
-| `prof_report.ei` | `report` (text and JSON) and `diff` |
-| `prof_flame.ei` | `folded` and the flame graph page |
-| `prof_text.ei` | tables, sizes, durations, percentages |
-| `loadgen.ei` | eider-loadgen, an HTTP load generator on eider-http's client |
-| `tests/run.sh` | profiles real programs and checks that the reports show their hot spots |
-| `docs/profiler.md` | the design and the file format |
-
-`scripts/build.sh` builds both binaries with the toolchain
-[`eider`](https://github.com/eider-lang/eider-lang/blob/main/docs/site/tooling/eider.md) picks
-(`scripts/env.sh`): `$EIDER_TOOLCHAIN` (an installed toolchain's directory, or an eider-lang
-checkout for unreleased work: `EIDER_TOOLCHAIN=../eider-lang sh tests/run.sh`), else the
-installed release for `eider.toml`'s `eider = "0.11"` (`eider toolchain show`). Install
-`eider` and the latest toolchain with eider-lang's `install.sh --toolchain`; without either
-it stops with exit 2 and says so, and also when the toolchain's MAJOR.MINOR is not this
-tool's. eiderc and eider-pkg run through `eider`, or directly when it is not on the PATH.
-`tests/run.sh` records with that toolchain's compiler (`EIDERC`).
-
-The dependencies are [eider-json](https://github.com/eider-lang/eider-json) and
-[eider-http](https://github.com/eider-lang/eider-http) 0.8.0, git packages. `scripts/build.sh`
-fetches them offline through eider-pkg's `EIDER_PKG_OVERRIDE` (a local checkout standing in
-for the repository): `$EIDER_JSON` / `$EIDER_HTTP`, else `../eider-json` and `../eider-http`,
-else (json, when the toolchain is an eider-lang checkout) its pinned `.vendor/json`
-(fetched and hash-checked by its `scripts/vendor.sh fetch json`). The kvstore load test of `tests/run.sh`
-builds eider-rpc's examples/kvstore from its checkout (`$EIDER_RPC`, default `../eider-rpc`)
-and is skipped without one.
-
-## Licence
+## License
 
 Copyright 2026 klxdev. Licensed under the [Apache License, Version 2.0](LICENSE).

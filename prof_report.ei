@@ -281,7 +281,7 @@ fn wait_section(p: m.Profile, kind: str, title: str, top: usize) -> List[u8] {
     out
 }
 
-/// The text report (see README.md for what each table means).
+/// The text report (see docs/reference.md for what each table means).
 pub fn text(p: m.Profile, o: Opts) -> List[u8] {
     let mut out = header(p)
     if o.label.len() > 0 {
@@ -498,7 +498,7 @@ fn jsites(inout o: List[u8], p: m.Profile, xs: List[m.Site], top: usize, live: b
     o.push(93)
 }
 
-/// The report as one JSON object (README.md "JSON output").
+/// The report as one JSON object (docs/reference.md, "Commands").
 pub fn as_json(p: m.Profile, o: Opts) -> List[u8] {
     let mut out = s(r"{")
     jkey(inout out, "program")
