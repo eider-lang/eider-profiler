@@ -5,6 +5,10 @@ eider-profiler shares its major.minor version with the Eider toolchain (eider-la
 toolchain with another major.minor, and `report` and `diff` warn about a profile written by
 one.
 
+## 0.11.2
+
+- The libraries it uses come from their new addresses, `github.com/eider-lang` (eider-lang#314).
+
 ## 0.11.1
 
 - `report`, `diff` and the other commands no longer warn that a profile of the matching Eider is of another version, and `--version`

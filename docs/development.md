@@ -27,7 +27,7 @@ tool's. eiderc and eider-pkg run through `eider`, or directly when it is not on 
 `tests/run.sh` records with that toolchain's compiler (`EIDERC`).
 
 The dependencies are [eider-json](https://github.com/eider-lang/eider-json) and
-[eider-http](https://github.com/eider-lang/eider-http) 0.11.0, git packages. `scripts/build.sh`
+[eider-http](https://github.com/eider-lang/eider-http) 0.11.1, git packages. `scripts/build.sh`
 fetches them offline through eider-pkg's `EIDER_PKG_OVERRIDE` (a local checkout standing in
 for the repository): `$EIDER_JSON` / `$EIDER_HTTP`, else `../eider-json` and `../eider-http`,
 else (json, when the toolchain is an eider-lang checkout) its pinned `.vendor/json`

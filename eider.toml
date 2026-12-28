@@ -1,6 +1,6 @@
 [package]
 name = "eider_profiler"
-version = "0.11.1"
+version = "0.11.2"
 # the Eider toolchain this release goes with: same major.minor (scripts/build.sh checks it)
 eider = "0.11"
 main = "main.ei"
@@ -11,11 +11,11 @@ description = "eider-profiler: reports, flame graphs, folded stacks and diffs of
 # Both are git packages; scripts/build.sh takes them from local checkouts when it can
 # (EIDER_PKG_OVERRIDE: ../eider-json and ../eider-http, json else the toolchain's .vendor/json).
 [deps.json]
-git = "https://github.com/klxdev/eider-json.git"
-version = "0.11.0"
+git = "https://github.com/eider-lang/eider-json.git"
+version = "0.11.1"
 
 # the load generator (loadgen.ei) is an HTTP client: sockets, deadlines, worker threads
 [deps.http]
-git = "https://github.com/klxdev/eider-http.git"
-version = "0.11.0"
+git = "https://github.com/eider-lang/eider-http.git"
+version = "0.11.1"
 uses = ["clock", "fs", "io", "net", "threads"]
