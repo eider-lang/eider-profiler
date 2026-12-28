@@ -28,7 +28,7 @@ elif command -v eider >/dev/null 2>&1; then
   fi
   chosen="eider toolchain show: $(printf '%s\n' "$shown" | sed -n 's/.*"why":"\(.*\)"}$/\1/p' | sed 's/\\"/"/g')"
 else
-  die "no Eider toolchain: no \`eider\` on the PATH and no EIDER_TOOLCHAIN; install eider (gh release download --repo klxdev/eider-lang --pattern install.sh && sh install.sh --toolchain; eider-lang's docs/site/tooling/eider.md), or set EIDER_TOOLCHAIN to an Eider toolchain or an eider-lang checkout"
+  die "no Eider toolchain: no \`eider\` on the PATH and no EIDER_TOOLCHAIN; install eider (gh release download --repo eider-lang/eider-lang --pattern install.sh && sh install.sh --toolchain; eider-lang's docs/site/tooling/eider.md), or set EIDER_TOOLCHAIN to an Eider toolchain or an eider-lang checkout"
 fi
 # a checkout: its seed is seed/eiderc.wasm since eider-lang 0.2 (seed/eiderc.c before)
 if [ -x "$toolchain/scripts/ei" ] && { [ -f "$toolchain/seed/eiderc.wasm" ] || [ -f "$toolchain/seed/eiderc.c" ]; }; then

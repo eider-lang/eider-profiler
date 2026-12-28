@@ -124,7 +124,7 @@ very many tiny calls) runs 44% longer; with everything on, 37% and 72%. Leave
 | `docs/profiler.md` | the design and the file format |
 
 `scripts/build.sh` builds both binaries with the toolchain
-[`eider`](https://github.com/klxdev/eider-lang/blob/main/docs/site/tooling/eider.md) picks
+[`eider`](https://github.com/eider-lang/eider-lang/blob/main/docs/site/tooling/eider.md) picks
 (`scripts/env.sh`): `$EIDER_TOOLCHAIN` (an installed toolchain's directory, or an eider-lang
 checkout for unreleased work: `EIDER_TOOLCHAIN=../eider-lang sh tests/run.sh`), else the
 installed release for `eider.toml`'s `eider = "0.11"` (`eider toolchain show`). Install
@@ -133,8 +133,8 @@ it stops with exit 2 and says so, and also when the toolchain's MAJOR.MINOR is n
 tool's. eiderc and eider-pkg run through `eider`, or directly when it is not on the PATH.
 `tests/run.sh` records with that toolchain's compiler (`EIDERC`).
 
-The dependencies are [eider-json](https://github.com/klxdev/eider-json) and
-[eider-http](https://github.com/klxdev/eider-http) 0.8.0, git packages. `scripts/build.sh`
+The dependencies are [eider-json](https://github.com/eider-lang/eider-json) and
+[eider-http](https://github.com/eider-lang/eider-http) 0.8.0, git packages. `scripts/build.sh`
 fetches them offline through eider-pkg's `EIDER_PKG_OVERRIDE` (a local checkout standing in
 for the repository): `$EIDER_JSON` / `$EIDER_HTTP`, else `../eider-json` and `../eider-http`,
 else (json, when the toolchain is an eider-lang checkout) its pinned `.vendor/json`
