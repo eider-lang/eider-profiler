@@ -21,7 +21,7 @@ comparisons, for command-line programs and running services.**
 
 ## Get started
 
-You need [Eider](https://github.com/eider-lang/eider-lang#get-started) 0.11 and clang 17 or newer.
+You need [Eider](https://github.com/eider-lang/eider-lang#get-started) 0.12 and clang 17 or newer.
 
 ```sh
 git clone https://github.com/eider-lang/eider-profiler.git

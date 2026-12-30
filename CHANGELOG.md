@@ -5,7 +5,7 @@ eider-profiler shares its major.minor version with the Eider toolchain (eider-la
 toolchain with another major.minor, and `report` and `diff` warn about a profile written by
 one.
 
-## Unreleased
+## 0.12.0
 
 - For Eider 0.12: goes with the typed errors of its standard library.
 
