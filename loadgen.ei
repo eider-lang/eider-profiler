@@ -173,7 +173,7 @@ fn main() uses io, net, clock, threads {
     let addr = match net.parse(c.host, c.port) {
         Ok(a) => a
         Err(e) => {
-            io.errln(e.bytes())
+            io.errln(e.message.bytes())
             env.exit(2)
             return
         }

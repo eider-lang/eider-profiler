@@ -69,7 +69,7 @@ fn load(path: List[u8]) -> m.Profile uses io, fs {
             let mut msg = s("cannot read ")
             bytes.append(inout msg, path)
             bytes.append(inout msg, s(": "))
-            bytes.append(inout msg, e.bytes())
+            bytes.append(inout msg, e.message.bytes())
             die(msg, 2)
             List.new()
         }
