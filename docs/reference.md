@@ -42,7 +42,8 @@ Reading a report:
 
 Build the service with `--profile`, then any of:
 
-- **at exit**: stop it (SIGTERM, Ctrl-C): `eider.prof` (or `$EIDER_PROF`) is written.
+- **at exit**: `eider.prof` (or `$EIDER_PROF`) is written when `main` returns. A signal that kills the process (Ctrl-C, SIGTERM)
+  writes nothing, unless the service handles it and lets `main` return.
 - **SIGUSR2**: `kill -USR2 <pid>` writes the profile so far, and the service goes on.
 - **over HTTP**, opt-in: eider-http's `profiling.mount(inout router, opts)` with
   `opts.enabled = true` adds `GET /debug/profile?seconds=N` (a fresh N-second recording) and
