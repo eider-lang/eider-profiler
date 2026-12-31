@@ -77,6 +77,11 @@ flame_runs() {
   if ! command -v node >/dev/null; then echo "skip flame script ($1): no node"; return; fi
   if node tests/flame_dom.js "$1" > "$T/flame.log" 2>&1 && grep -q 'rects [1-9]' "$T/flame.log"; then ok "flame script runs ($(basename "$1"): $(cat "$T/flame.log"))"; else bad "flame script ($1)"; cat "$T/flame.log"; fi
 }
+# without EIDERC, `record` asks `eider` for the compiler: here one that runs this toolchain's (eider-profiler#1)
+mkdir -p "$T/path"
+printf '#!/bin/sh\n[ "$1" = eiderc ] || exit 9\nshift\nexec "%s" "$@"\n' "$EIDERC" > "$T/path/eider"
+chmod +x "$T/path/eider"
+if env -u EIDERC PATH="$T/path:$PATH" "$E" record -o "$T/found.prof" -- tests/programs/mutex.ei > /dev/null 2> "$T/found.err" && [ -s "$T/found.prof" ]; then ok "record finds the compiler through eider"; else bad "record without EIDERC"; cat "$T/found.err"; fi
 for p in cpu cow_bench mutex; do
   if ! "$E" record -o "$T/$p.prof" -- "tests/programs/$p.ei" > "$T/$p.out" 2> "$T/$p.err"; then
     bad "record $p"; cat "$T/$p.err"; continue

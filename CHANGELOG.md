@@ -5,6 +5,11 @@ eider-profiler shares its major.minor version with the Eider toolchain (eider-la
 toolchain with another major.minor, and `report` and `diff` warn about a profile written by
 one.
 
+## 0.12.1
+
+- `record` builds with the compiler that `eider` selects, so it works in a normal installation without setting `EIDERC` (#1). It looked for
+  `eiderc` on the `PATH`, where the installer doesn't put it.
+
 ## 0.12.0
 
 - For Eider 0.12: goes with the typed errors of its standard library.

@@ -19,7 +19,7 @@ It reads the profiles that Eider programs write when they are built with `eiderc
 | `flame <file> -o out.html [--kind K] [--label k=v]` | one self-contained HTML file (inline SVG and a small script, nothing loaded from the network) with a flame graph per kind: `cpu` (samples), `alloc` (bytes, sampled every 512 KiB), `cow` (bytes copied), `lock` and `recv` (ns waited); click to zoom, search by regex |
 | `folded <file> [--kind K] [--label k=v] [--lines]` | Brendan Gregg's folded stacks (`main;f;g 12`), for flamegraph.pl, speedscope, inferno |
 | `diff <a> <b> [--top N] [--check] [--tolerance PCT] [--json]` | totals, self time by function, bytes allocated and copy-on-write bytes by site, a against b; `--check` exits 1 when a deterministic count grew by more than PCT percent (default 0) |
-| `record [-o file] [--profile=cpu,mem,conc] [--hz N] [--wall] -- <prog.ei> [args...]` | builds the program with `--profile` ($EIDERC, else `$EIDER_LANG/target/eiderc-next`, else `eiderc`), runs it with the arguments and writes the profile (default `eider.prof`); exits with the program's code |
+| `record [-o file] [--profile=cpu,mem,conc] [--hz N] [--wall] -- <prog.ei> [args...]` | builds the program with `--profile` (with `$EIDERC`, else the compiler that `eider` selects), runs it with the arguments and writes the profile (default `eider.prof`); exits with the program's code |
 
 `--json` gives `report` as one JSON object (`summary`, `functions`, `sites_<kind>`, `leaks`,
 `by_label`) and `diff` as `{"metrics": [{name, a, b, gated, regressed}]}`.

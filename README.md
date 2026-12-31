@@ -102,7 +102,7 @@ Routes, profiles over HTTP and a load generator are in [Profiling a service](doc
 | `flame` | a flame graph as one HTML file |
 | `folded` | folded stacks for other tools |
 | `diff` | two profiles side by side; `--check` for CI |
-| `record` | builds a program with `--profile`, runs it and writes the profile. Set `EIDERC` to the toolchain's `bin/eiderc` if `eiderc` is not on your `PATH` |
+| `record` | builds a program with `--profile`, runs it and writes the profile. The compiler is the one `eider` selects; `EIDERC` names another |
 
 All options, and how to read each table, are in [docs/reference.md](docs/reference.md).
 

@@ -46,8 +46,7 @@ fn usage() -> List[u8] {
         "      build <prog.ei> with --profile, run it with args, and write its profile (default eider.prof)",
         "",
         "environment:",
-        "  EIDERC        the compiler for `record` (default: $EIDER_LANG/target/eiderc-next, else eiderc)",
-        "  EIDER_LANG    the eider-lang checkout (default ../eider-lang next to this tool's repository)",
+        "  EIDERC        the compiler for `record` (default: the one `eider` selects)",
     ] {
         bytes.append(inout t, sys.lit(l))
         t.push(10)
@@ -213,20 +212,13 @@ fn write_out(path: List[u8], data: List[u8]) uses io, fs {
     }
 }
 
-/// The compiler for `record`: $EIDERC, else the checkout's target/eiderc-next, else `eiderc`.
-fn eiderc() -> List[u8] uses io, fs {
+/// The command that runs the compiler for `record`: $EIDERC, else the one that `eider` selects.
+fn eiderc() -> List[List[u8]] uses io {
     match env.get(s("EIDERC")) {
-        Some(x) => { if x.len() > 0 { return x } }
+        Some(x) => { if x.len() > 0 { return List[x] } }
         None => {}
     }
-    match env.get(s("EIDER_LANG")) {
-        Some(l) => {
-            let c = fs.join(l, s("target/eiderc-next"))
-            if fs.exists(c) { return c }
-        }
-        None => {}
-    }
-    s("eiderc")
+    List[s("eider"), s("eiderc")]
 }
 
 /// `record`: build the program with --profile into a scratch directory, run it with the
@@ -253,8 +245,7 @@ fn record(a: Args) uses io, fs, net, clock {
         Err(e) => { die(s("cannot make a scratch directory"), 2) }
     }
     let exe = fs.join(work, s("prog"))
-    let mut build: List[List[u8]] = List.new()
-    build.push(eiderc())
+    let mut build = eiderc()
     build.push(s("build"))
     build.push(prog)
     if a.what.len() > 0 { build.push(a.what) } else { build.push(s("--profile")) }
@@ -263,7 +254,7 @@ fn record(a: Args) uses io, fs, net, clock {
     let code = proc.run(build).unwrap_or(127)
     if code != 0 {
         fs.remove_all(work)
-        die(s("building the program with --profile failed (set EIDERC to an eiderc that knows --profile)"), 2)
+        die(s("building the program with --profile failed; its compiler is `eider eiderc`, or the one EIDERC names"), 2)
     }
     let mut run: List[List[u8]] = List.new()
     run.push(s("env"))
