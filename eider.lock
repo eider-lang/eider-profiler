@@ -3,9 +3,9 @@ version = 1
 
 [[package]]
 name = "compression"
-version = "0.12.0"
-source = "git+https://github.com/eider-lang/eider-compression.git#b5634161b643a286b052e7278b703108850dcffd"
-hash = "sha256-266939f29836bcdbd30363572593362205cdbdef14df68db1519d6fc45c18d48"
+version = "0.13.0"
+source = "git+https://github.com/eider-lang/eider-compression.git#46cf30b2ce628c1763c4a6459fd3986b3fcc118f"
+hash = "sha256-61ff239811ca287bd4e1bb9c2ff509e98bd496a397cccb6b48bec6fdf55e18d4"
 deps = []
 grants = ["io", "clock"]
 
@@ -18,32 +18,32 @@ grants = ["io"]
 
 [[package]]
 name = "http"
-version = "0.12.0"
-source = "git+https://github.com/eider-lang/eider-http.git#4b1e7da811eb80eaa1617beddae3b83ecfdca8ae"
-hash = "sha256-cc27f6c502fefb8320e1254368dc8c105b3dac3aa5c5c63a114a32401f5ba680"
+version = "0.13.0"
+source = "git+https://github.com/eider-lang/eider-http.git#f366734c1deda4cbddab48f22fa7f3335cad6395"
+hash = "sha256-8326d914d197a89d6cb9e5e08d0cc5ad395c070669136a34151d8cfe731d1462"
 deps = ["json", "logging", "compression", "tls", "crypto"]
 grants = ["clock", "fs", "io", "net", "threads"]
 
 [[package]]
 name = "json"
-version = "0.12.1"
-source = "git+https://github.com/eider-lang/eider-json.git#a84eb16e3b67d4e715edc248d5d6902e93ac9c1b"
-hash = "sha256-ed1d3caffe5195b967c0523c62a7b9f1a3bb2cf33154ccab802b244828a6a334"
+version = "0.13.0"
+source = "git+https://github.com/eider-lang/eider-json.git#af407e5cb75f824d822d54e9072412c1d3741821"
+hash = "sha256-cd757b88da58f7283afbf46b21822879625dbed0f7bd8b08de4102c85fa7131e"
 deps = []
 grants = []
 
 [[package]]
 name = "logging"
-version = "0.12.0"
-source = "git+https://github.com/eider-lang/eider-logging.git#8ffb20bd452fab4b40a2e2d4e24dcba9353ff3f5"
-hash = "sha256-9fe0b8c6cb7f22b1dbfc1ffbf10b82dc730515ed4e5472e8c3c1f903d5867017"
+version = "0.13.0"
+source = "git+https://github.com/eider-lang/eider-logging.git#7cb4b08f5c25447b78b8c880732e1ad6521479e6"
+hash = "sha256-653e1af0dec8922d60b2d3c5421d7564f834bcd9387ed0ca57bb8d3ef0c0c2fd"
 deps = []
 grants = ["io", "clock"]
 
 [[package]]
 name = "tls"
-version = "0.12.0"
-source = "git+https://github.com/eider-lang/eider-tls.git#41dc65dceb25c3ca51da067e266c6d93832df5f4"
-hash = "sha256-65a38612db89f13a8ebc48064feff29560d91c8815227c4a6854242402265a20"
+version = "0.13.0"
+source = "git+https://github.com/eider-lang/eider-tls.git#a6ea3326e36aa2a68eb8b3d34da87426ca573ecc"
+hash = "sha256-827e58b86723edc41963042b1e7ec2b3a700a67e1cffae86da7fe69f60c84a2a"
 deps = ["crypto"]
 grants = ["net", "io", "clock", "fs"]
