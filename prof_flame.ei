@@ -7,11 +7,11 @@ import std.bytes
 import json
 import eider_profiler.prof_model as m
 
-fn s(x: str) -> List[u8] { sys.lit(x) }
-fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
+private fn s(x: str) -> List[u8] { sys.lit(x) }
+private fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
 
 /// The kinds of stacks a profile has, in a fixed order.
-pub fn kinds(p: m.Profile) -> List[List[u8]] {
+fn kinds(p: m.Profile) -> List[List[u8]] {
     let mut out: List[List[u8]] = List.new()
     for k in ["cpu", "alloc", "cow", "lock", "recv"] {
         let mut has = false
@@ -25,7 +25,7 @@ pub fn kinds(p: m.Profile) -> List[List[u8]] {
 
 /// A frame's name in folded output: the function, with `:line` when `lines`. Folded format
 /// separates frames with `;` and ends with a space and the count, so neither appears in a name.
-fn frame_name(p: m.Profile, f: m.Frame, lines: bool) -> List[u8] {
+private fn frame_name(p: m.Profile, f: m.Frame, lines: bool) -> List[u8] {
     let mut n: List[u8] = List.new()
     for b in m.fn_name(p, f.func) {
         if b == 59 || b == 32 { n.push(95) } else { n.push(b) }
@@ -39,7 +39,7 @@ fn frame_name(p: m.Profile, f: m.Frame, lines: bool) -> List[u8] {
 
 /// `folded`: one line per stack of `kind`, `root;...;leaf <weight>`; weight is samples for
 /// cpu, bytes for alloc and cow, nanoseconds for lock and recv. `label` filters as in report.
-pub fn folded(p: m.Profile, kind: List[u8], label: List[u8], lines: bool) -> List[u8] {
+fn folded(p: m.Profile, kind: List[u8], label: List[u8], lines: bool) -> List[u8] {
     let mut out: List[u8] = List.new()
     for st in p.stacks {
         if !bytes.eq(st.kind, kind) || !m.label_matches(p, st.label, label) { continue }
@@ -58,9 +58,9 @@ pub fn folded(p: m.Profile, kind: List[u8], label: List[u8], lines: bool) -> Lis
 
 // ---- the tree of one kind: nodes by (parent, function)
 
-type Node = { func: u32, value: i64, kids: List[u32] }
+private type Node = { func: u32, value: i64, kids: List[u32] }
 
-fn tree(p: m.Profile, kind: List[u8], label: List[u8]) -> List[Node] {
+private fn tree(p: m.Profile, kind: List[u8], label: List[u8]) -> List[Node] {
     let mut nodes: List[Node] = List.new()
     nodes.push(Node(0, 0, List.new()))
     let mut child: Map[u64, u32] = Map.new()
@@ -89,7 +89,7 @@ fn tree(p: m.Profile, kind: List[u8], label: List[u8]) -> List[Node] {
 }
 
 /// Node i and its subtree as `[name index, value, [children]]`, children largest first.
-fn emit_node(inout out: List[u8], nodes: List[Node], i: u32, inout names: Map[u32, u32], inout order: List[u32]) {
+private fn emit_node(inout out: List[u8], nodes: List[Node], i: u32, inout names: Map[u32, u32], inout order: List[u32]) {
     let n = nodes[i as usize]
     let mut ni: u32 = 0
     if i != 0 {
@@ -130,7 +130,7 @@ fn emit_node(inout out: List[u8], nodes: List[Node], i: u32, inout names: Map[u3
 }
 
 /// The flame graph page for every stack kind of `p` (or only `only`, when not empty).
-pub fn html(p: m.Profile, only: List[u8], label: List[u8]) -> List[u8] {
+fn html(p: m.Profile, only: List[u8], label: List[u8]) -> List[u8] {
     let mut data = s("{{\"program\":")
     json.quote_into(inout data, p.program)
     data.push(44)
@@ -173,7 +173,7 @@ pub fn html(p: m.Profile, only: List[u8], label: List[u8]) -> List[u8] {
     out
 }
 
-fn page_head() -> List[u8] {
+private fn page_head() -> List[u8] {
     let mut t: List[u8] = List.new()
     for l in [
         "<!doctype html>",
@@ -208,7 +208,7 @@ fn page_head() -> List[u8] {
     t
 }
 
-fn page_tail() -> List[u8] {
+private fn page_tail() -> List[u8] {
     let mut t: List[u8] = List.new()
     for l in [
         "</script>",

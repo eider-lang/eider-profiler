@@ -3,10 +3,10 @@
 import core.sys
 import std.bytes
 
-fn s(x: str) -> List[u8] { sys.lit(x) }
+private fn s(x: str) -> List[u8] { sys.lit(x) }
 
 /// `n / d` as a percentage with one decimal ("12.3%"); "-" when d is 0.
-pub fn pct(n: i64, d: i64) -> List[u8] {
+fn pct(n: i64, d: i64) -> List[u8] {
     if d <= 0 { return s("-") }
     let mut out: List[u8] = List.new()
     let mut v = n.copy()
@@ -23,7 +23,7 @@ pub fn pct(n: i64, d: i64) -> List[u8] {
 }
 
 /// `v / 10^k` with one decimal (v >= 0).
-fn tenths(v: i64, unit: i64) -> List[u8] {
+private fn tenths(v: i64, unit: i64) -> List[u8] {
     let t = (v * 10 + unit / 2) / unit
     let mut out = bytes.from_i64(t / 10)
     out.push(46)
@@ -32,7 +32,7 @@ fn tenths(v: i64, unit: i64) -> List[u8] {
 }
 
 /// Bytes as `512 B`, `12.5 KiB`, `3.0 MiB`, `1.2 GiB`.
-pub fn size(b: i64) -> List[u8] {
+fn size(b: i64) -> List[u8] {
     let mut v = b.copy()
     let mut neg = false
     if v < 0 {
@@ -58,7 +58,7 @@ pub fn size(b: i64) -> List[u8] {
 }
 
 /// Nanoseconds as `850 ns`, `12.3 us`, `4.5 ms`, `2.0 s`.
-pub fn dur(ns: i64) -> List[u8] {
+fn dur(ns: i64) -> List[u8] {
     let mut v = ns.copy()
     if v < 0 { v = 0 }
     let mut out: List[u8] = List.new()
@@ -78,10 +78,10 @@ pub fn dur(ns: i64) -> List[u8] {
     out
 }
 
-pub fn num(n: i64) -> List[u8] { bytes.from_i64(n) }
+fn num(n: i64) -> List[u8] { bytes.from_i64(n) }
 
 /// The number of characters of UTF-8 text `t` (its non-continuation bytes).
-fn width(t: List[u8]) -> usize {
+private fn width(t: List[u8]) -> usize {
     let mut w: usize = 0
     for b in t {
         if b < 128 || b >= 192 { w += 1 }
@@ -91,13 +91,13 @@ fn width(t: List[u8]) -> usize {
 
 /// A table: a header row, then rows; columns whose header starts with `>` are right-aligned
 /// (the `>` is not shown). Two spaces between columns; the last column isn't padded.
-pub type Table = { head: List[List[u8]], right: List[bool], rows: List[List[List[u8]]] }
+type Table = { head: List[List[u8]], right: List[bool], rows: List[List[List[u8]]] }
 
 /// `cols` is the headers separated by `|`.
-pub fn table(cols: str) -> Table { table_of(s(cols)) }
+fn table(cols: str) -> Table { table_of(s(cols)) }
 
 /// `table` for headers that are bytes.
-pub fn table_of(cols: List[u8]) -> Table {
+fn table_of(cols: List[u8]) -> Table {
     let mut h: List[List[u8]] = List.new()
     let mut r: List[bool] = List.new()
     for t in bytes.split(cols, 124) {
@@ -112,7 +112,7 @@ pub fn table_of(cols: List[u8]) -> Table {
     Table(h, r, List.new())
 }
 
-pub fn render(t: Table) -> List[u8] {
+fn render(t: Table) -> List[u8] {
     let n = t.head.len()
     let mut w: List[usize] = List.new()
     for i in 0..n { w.push(width(t.head[i])) }
@@ -149,7 +149,7 @@ pub fn render(t: Table) -> List[u8] {
 }
 
 /// A section title: the text and a rule under it.
-pub fn title(t: str) -> List[u8] {
+fn title(t: str) -> List[u8] {
     let mut out = s("\n")
     bytes.append(inout out, s(t))
     out.push(10)
@@ -160,20 +160,20 @@ pub fn title(t: str) -> List[u8] {
 }
 
 /// A row of N cells.
-pub fn r2(c0: List[u8], c1: List[u8]) -> List[List[u8]] {
+fn r2(c0: List[u8], c1: List[u8]) -> List[List[u8]] {
     let mut r: List[List[u8]] = List.new()
     r.push(c0)
     r.push(c1)
     r
 }
-pub fn r3(c0: List[u8], c1: List[u8], c2: List[u8]) -> List[List[u8]] {
+fn r3(c0: List[u8], c1: List[u8], c2: List[u8]) -> List[List[u8]] {
     let mut r: List[List[u8]] = List.new()
     r.push(c0)
     r.push(c1)
     r.push(c2)
     r
 }
-pub fn r4(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8]) -> List[List[u8]] {
+fn r4(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8]) -> List[List[u8]] {
     let mut r: List[List[u8]] = List.new()
     r.push(c0)
     r.push(c1)
@@ -181,7 +181,7 @@ pub fn r4(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8]) -> List[List[u
     r.push(c3)
     r
 }
-pub fn r5(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8], c4: List[u8]) -> List[List[u8]] {
+fn r5(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8], c4: List[u8]) -> List[List[u8]] {
     let mut r: List[List[u8]] = List.new()
     r.push(c0)
     r.push(c1)
@@ -190,7 +190,7 @@ pub fn r5(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8], c4: List[u8]) 
     r.push(c4)
     r
 }
-pub fn r6(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8], c4: List[u8], c5: List[u8]) -> List[List[u8]] {
+fn r6(c0: List[u8], c1: List[u8], c2: List[u8], c3: List[u8], c4: List[u8], c5: List[u8]) -> List[List[u8]] {
     let mut r: List[List[u8]] = List.new()
     r.push(c0)
     r.push(c1)

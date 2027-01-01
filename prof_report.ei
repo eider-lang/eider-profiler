@@ -8,22 +8,22 @@ import json
 import eider_profiler.prof_model as m
 import eider_profiler.prof_text as tx
 
-fn s(x: str) -> List[u8] { sys.lit(x) }
-fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
+private fn s(x: str) -> List[u8] { sys.lit(x) }
+private fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
 
 /// What to show: at most `top` rows per table, only stacks whose labels match `label`
 /// (`key=value`, or empty), and the cpu split by label key `by` (empty: none).
-pub type Opts = { top: usize, label: List[u8], by: List[u8] }
+type Opts = { top: usize, label: List[u8], by: List[u8] }
 
-pub fn opts() -> Opts { Opts(15, List.new(), List.new()) }
+fn opts() -> Opts { Opts(15, List.new(), List.new()) }
 
 // ---- analysis
 
 /// A function's share of a stack kind: `self` where it is the innermost frame, `total`
 /// where it is anywhere (counted once per stack); n samples or events, w their weight.
-pub type FnStat = { func: u32, self_n: i64, self_w: i64, total_n: i64, total_w: i64 }
+type FnStat = { func: u32, self_n: i64, self_w: i64, total_n: i64, total_w: i64 }
 
-pub fn fn_stats(p: m.Profile, kind: str, want: List[u8]) -> List[FnStat] {
+fn fn_stats(p: m.Profile, kind: str, want: List[u8]) -> List[FnStat] {
     let mut at: Map[u32, usize] = Map.new()
     let mut out: List[FnStat] = List.new()
     for st in p.stacks {
@@ -60,7 +60,7 @@ pub fn fn_stats(p: m.Profile, kind: str, want: List[u8]) -> List[FnStat] {
 }
 
 /// fn_stats ordered by total.
-pub fn by_total(xs: List[FnStat]) -> List[FnStat] {
+fn by_total(xs: List[FnStat]) -> List[FnStat] {
     sort.sort_by(xs, |a: FnStat, b: FnStat| -> Ordering {
         if a.total_w != b.total_w { return b.total_w.compare(a.total_w) }
         a.func.compare(b.func)
@@ -68,9 +68,9 @@ pub fn by_total(xs: List[FnStat]) -> List[FnStat] {
 }
 
 /// The innermost positions of a stack kind: (function, line) with their samples.
-pub type LineStat = { func: u32, line: i64, n: i64, w: i64 }
+type LineStat = { func: u32, line: i64, n: i64, w: i64 }
 
-pub fn hot_lines(p: m.Profile, kind: str, want: List[u8]) -> List[LineStat] {
+fn hot_lines(p: m.Profile, kind: str, want: List[u8]) -> List[LineStat] {
     let mut at: Map[u64, usize] = Map.new()
     let mut out: List[LineStat] = List.new()
     for st in p.stacks {
@@ -95,7 +95,7 @@ pub fn hot_lines(p: m.Profile, kind: str, want: List[u8]) -> List[LineStat] {
 }
 
 /// The sites of one kind, heaviest first (by `w`, then `n`).
-pub fn sites(p: m.Profile, kind: str) -> List[m.Site] {
+fn sites(p: m.Profile, kind: str) -> List[m.Site] {
     let mut out: List[m.Site] = List.new()
     for x in p.sites {
         if is(x.kind, kind) { out.push(x) }
@@ -108,7 +108,7 @@ pub fn sites(p: m.Profile, kind: str) -> List[m.Site] {
 }
 
 /// The sites of one kind by count.
-pub fn sites_by_n(p: m.Profile, kind: str) -> List[m.Site] {
+fn sites_by_n(p: m.Profile, kind: str) -> List[m.Site] {
     sort.sort_by(sites(p, kind), |a: m.Site, b: m.Site| -> Ordering {
         if a.n != b.n { return b.n.compare(a.n) }
         if a.w != b.w { return b.w.compare(a.w) }
@@ -117,7 +117,7 @@ pub fn sites_by_n(p: m.Profile, kind: str) -> List[m.Site] {
 }
 
 /// Allocation sites still holding memory (live_n > 0), most bytes first.
-pub fn live_sites(p: m.Profile) -> List[m.Site] {
+fn live_sites(p: m.Profile) -> List[m.Site] {
     let mut out: List[m.Site] = List.new()
     for x in sites(p, "alloc") {
         if x.live_n > 0 { out.push(x) }
@@ -129,7 +129,7 @@ pub fn live_sites(p: m.Profile) -> List[m.Site] {
 }
 
 /// (count, weight) of every site of a kind.
-pub fn kind_total(p: m.Profile, kind: str) -> (i64, i64) {
+fn kind_total(p: m.Profile, kind: str) -> (i64, i64) {
     let mut n: i64 = 0
     let mut w: i64 = 0
     for x in p.sites {
@@ -142,7 +142,7 @@ pub fn kind_total(p: m.Profile, kind: str) -> (i64, i64) {
 }
 
 /// (samples, weight) of the stacks of a kind that match `want`.
-pub fn stack_total(p: m.Profile, kind: str, want: List[u8]) -> (i64, i64) {
+fn stack_total(p: m.Profile, kind: str, want: List[u8]) -> (i64, i64) {
     let mut n: i64 = 0
     let mut w: i64 = 0
     for st in p.stacks {
@@ -155,9 +155,9 @@ pub fn stack_total(p: m.Profile, kind: str, want: List[u8]) -> (i64, i64) {
 }
 
 /// The cpu samples per value of label `key` (no value: "(none)"), most first.
-pub type ByLabel = { value: List[u8], n: i64, w: i64, top_fn: u32, top_n: i64 }
+type ByLabel = { value: List[u8], n: i64, w: i64, top_fn: u32, top_n: i64 }
 
-pub fn by_label(p: m.Profile, key: List[u8], kind: str) -> List[ByLabel] {
+fn by_label(p: m.Profile, key: List[u8], kind: str) -> List[ByLabel] {
     let mut at: Map[u64, usize] = Map.new()
     let mut vals: List[List[u8]] = List.new()
     let mut out: List[ByLabel] = List.new()
@@ -193,7 +193,7 @@ pub fn by_label(p: m.Profile, key: List[u8], kind: str) -> List[ByLabel] {
 
 // ---- the text report
 
-fn header(p: m.Profile) -> List[u8] {
+private fn header(p: m.Profile) -> List[u8] {
     let mut o = s("eider-profiler report: ")
     bytes.append(inout o, p.program)
     bytes.append(inout o, s(" ("))
@@ -232,7 +232,7 @@ fn header(p: m.Profile) -> List[u8] {
     o
 }
 
-fn fn_table(p: m.Profile, xs: List[FnStat], total: i64, top: usize, wcol: str, wtext: fn(i64) -> List[u8]) -> List[u8] {
+private fn fn_table(p: m.Profile, xs: List[FnStat], total: i64, top: usize, wcol: str, wtext: fn(i64) -> List[u8]) -> List[u8] {
     let mut hd = s("> self%|")
     bytes.append(inout hd, s(wcol))
     bytes.append(inout hd, s("|> total%|> total|function|file"))
@@ -245,7 +245,7 @@ fn fn_table(p: m.Profile, xs: List[FnStat], total: i64, top: usize, wcol: str, w
     tx.render(t)
 }
 
-fn site_table(p: m.Profile, xs: List[m.Site], top: usize, what: str, wtext: fn(i64) -> List[u8]) -> List[u8] {
+private fn site_table(p: m.Profile, xs: List[m.Site], top: usize, what: str, wtext: fn(i64) -> List[u8]) -> List[u8] {
     let mut hd = s("> count|")
     bytes.append(inout hd, s(what))
     bytes.append(inout hd, s("|function|at"))
@@ -258,7 +258,7 @@ fn site_table(p: m.Profile, xs: List[m.Site], top: usize, what: str, wtext: fn(i
     tx.render(t)
 }
 
-fn wait_table(p: m.Profile, xs: List[m.Site], top: usize) -> List[u8] {
+private fn wait_table(p: m.Profile, xs: List[m.Site], top: usize) -> List[u8] {
     let mut t = tx.table("> waits|> total|> mean|function|at")
     for i in 0..xs.len() {
         if i >= top { break }
@@ -269,10 +269,10 @@ fn wait_table(p: m.Profile, xs: List[m.Site], top: usize) -> List[u8] {
     tx.render(t)
 }
 
-fn none_line() -> List[u8] { s("(none)\n") }
+private fn none_line() -> List[u8] { s("(none)\n") }
 
 /// A titled table of the waits of one kind (nothing when there are none).
-fn wait_section(p: m.Profile, kind: str, title: str, top: usize) -> List[u8] {
+private fn wait_section(p: m.Profile, kind: str, title: str, top: usize) -> List[u8] {
     let ws = sites(p, kind)
     let mut out: List[u8] = List.new()
     if ws.len() == 0 { return out }
@@ -282,7 +282,7 @@ fn wait_section(p: m.Profile, kind: str, title: str, top: usize) -> List[u8] {
 }
 
 /// The text report (see docs/reference.md for what each table means).
-pub fn text(p: m.Profile, o: Opts) -> List[u8] {
+fn text(p: m.Profile, o: Opts) -> List[u8] {
     let mut out = header(p)
     if o.label.len() > 0 {
         bytes.append(inout out, s("only stacks labelled "))
@@ -461,17 +461,17 @@ pub fn text(p: m.Profile, o: Opts) -> List[u8] {
 
 // ---- JSON
 
-fn jstr(inout o: List[u8], v: List[u8]) { json.quote_into(inout o, v) }
-fn jkey(inout o: List[u8], k: str) {
+private fn jstr(inout o: List[u8], v: List[u8]) { json.quote_into(inout o, v) }
+private fn jkey(inout o: List[u8], k: str) {
     json.quote_into(inout o, s(k))
     o.push(58)
 }
-fn jint(inout o: List[u8], k: str, v: i64) {
+private fn jint(inout o: List[u8], k: str, v: i64) {
     jkey(inout o, k)
     bytes.append(inout o, bytes.from_i64(v))
 }
 
-fn jsites(inout o: List[u8], p: m.Profile, xs: List[m.Site], top: usize, live: bool) {
+private fn jsites(inout o: List[u8], p: m.Profile, xs: List[m.Site], top: usize, live: bool) {
     o.push(91)
     for i in 0..xs.len() {
         if i >= top { break }
@@ -499,7 +499,7 @@ fn jsites(inout o: List[u8], p: m.Profile, xs: List[m.Site], top: usize, live: b
 }
 
 /// The report as one JSON object (docs/reference.md, "Commands").
-pub fn as_json(p: m.Profile, o: Opts) -> List[u8] {
+fn as_json(p: m.Profile, o: Opts) -> List[u8] {
     let mut out = s(r"{")
     jkey(inout out, "program")
     jstr(inout out, p.program)
@@ -612,9 +612,9 @@ pub fn as_json(p: m.Profile, o: Opts) -> List[u8] {
 
 /// One compared quantity: `gated` ones are deterministic for a deterministic program
 /// (counts of allocations and copies, not time), which `diff --check` fails on.
-pub type Metric = { name: List[u8], a: i64, b: i64, gated: bool, bytes: bool, ns: bool }
+type Metric = { name: List[u8], a: i64, b: i64, gated: bool, bytes: bool, ns: bool }
 
-pub fn metrics(a: m.Profile, b: m.Profile) -> List[Metric] {
+fn metrics(a: m.Profile, b: m.Profile) -> List[Metric] {
     let mut out: List[Metric] = List.new()
     out.push(Metric(s("cpu samples"), a.sum.samples, b.sum.samples, false, false, false))
     out.push(Metric(s("allocations"), a.sum.allocs, b.sum.allocs, true, false, false))
@@ -642,7 +642,7 @@ pub fn metrics(a: m.Profile, b: m.Profile) -> List[Metric] {
     out
 }
 
-fn change(a: i64, b: i64) -> List[u8] {
+private fn change(a: i64, b: i64) -> List[u8] {
     if a == b { return s("=") }
     if a == 0 { return s("new") }
     let d = b - a
@@ -653,7 +653,7 @@ fn change(a: i64, b: i64) -> List[u8] {
 }
 
 /// Self share per function name (functions are matched by name: ids differ between builds).
-fn shares(p: m.Profile) -> Map[List[u8], i64] {
+private fn shares(p: m.Profile) -> Map[List[u8], i64] {
     let mut out: Map[List[u8], i64] = Map.new()
     for x in fn_stats(p, "cpu", List.new()) {
         let n = m.fn_name(p, x.func)
@@ -664,7 +664,7 @@ fn shares(p: m.Profile) -> Map[List[u8], i64] {
 }
 
 /// Bytes per allocation site `name at file:line`.
-fn site_bytes(p: m.Profile, kind: str) -> Map[List[u8], i64] {
+private fn site_bytes(p: m.Profile, kind: str) -> Map[List[u8], i64] {
     let mut out: Map[List[u8], i64] = Map.new()
     for x in sites(p, kind) {
         let mut k = m.fn_name(p, x.func)
@@ -676,9 +676,9 @@ fn site_bytes(p: m.Profile, kind: str) -> Map[List[u8], i64] {
     out
 }
 
-pub type DiffRow = { name: List[u8], a: i64, b: i64 }
+type DiffRow = { name: List[u8], a: i64, b: i64 }
 
-fn diff_rows(a: Map[List[u8], i64], b: Map[List[u8], i64]) -> List[DiffRow] {
+private fn diff_rows(a: Map[List[u8], i64], b: Map[List[u8], i64]) -> List[DiffRow] {
     let mut out: List[DiffRow] = List.new()
     for (k, v) in a { out.push(DiffRow(k, v, b.get(k).unwrap_or(0))) }
     for (k, v) in b {
@@ -693,7 +693,7 @@ fn diff_rows(a: Map[List[u8], i64], b: Map[List[u8], i64]) -> List[DiffRow] {
 }
 
 /// Whether metric x got worse by more than `tol_pct` percent (a gated metric only).
-pub fn regressed(x: Metric, tol_pct: i64) -> bool {
+fn regressed(x: Metric, tol_pct: i64) -> bool {
     if !x.gated || x.b <= x.a { return false }
     if x.a == 0 { return x.b > 0 }
     (x.b - x.a) * 100 > x.a * tol_pct
@@ -701,7 +701,7 @@ pub fn regressed(x: Metric, tol_pct: i64) -> bool {
 
 /// `diff a b` as text; with `check`, the gated metrics that regressed by more than `tol_pct`
 /// are listed at the end as `REGRESSION` lines.
-pub fn diff_text(a: m.Profile, b: m.Profile, o: Opts, check: bool, tol_pct: i64) -> List[u8] {
+fn diff_text(a: m.Profile, b: m.Profile, o: Opts, check: bool, tol_pct: i64) -> List[u8] {
     let mut out = s("eider-profiler diff: ")
     bytes.append(inout out, a.program)
     bytes.append(inout out, s(" -> "))
@@ -767,7 +767,7 @@ pub fn diff_text(a: m.Profile, b: m.Profile, o: Opts, check: bool, tol_pct: i64)
 }
 
 /// `diff --json`: the totals as one JSON object.
-pub fn diff_json(a: m.Profile, b: m.Profile, tol_pct: i64) -> List[u8] {
+fn diff_json(a: m.Profile, b: m.Profile, tol_pct: i64) -> List[u8] {
     let mut out = s(r"{")
     jkey(inout out, "metrics")
     out.push(91)
@@ -797,7 +797,7 @@ pub fn diff_json(a: m.Profile, b: m.Profile, tol_pct: i64) -> List[u8] {
 }
 
 /// Whether any gated metric regressed.
-pub fn any_regression(a: m.Profile, b: m.Profile, tol_pct: i64) -> bool {
+fn any_regression(a: m.Profile, b: m.Profile, tol_pct: i64) -> bool {
     for x in metrics(a, b) {
         if regressed(x, tol_pct) { return true }
     }

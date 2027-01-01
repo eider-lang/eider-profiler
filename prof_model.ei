@@ -10,28 +10,28 @@ import core.sys
 import std.bytes
 import json
 
-pub const FORMAT: i64 = 1
-const VERSION_FILE: str = comptime embed("VERSION")
+const FORMAT: i64 = 1
+private const VERSION_FILE: str = comptime embed("VERSION")
 /// the fn id of the frame that marks a stack cut short (deeper than the runtime keeps)
-pub const TRUNC: u32 = 4294967295
+const TRUNC: u32 = 4294967295
 
-pub type Frame = { func: u32, line: i64 }
+type Frame = { func: u32, line: i64 }
 /// An aggregated stack, outermost frame first: `n` samples or events, `w` their weight
 /// (ns for cpu and waits, bytes for alloc and cow).
-pub type Stack = { kind: List[u8], label: u32, n: i64, w: i64, frames: List[Frame] }
+type Stack = { kind: List[u8], label: u32, n: i64, w: i64, frames: List[Frame] }
 /// Counts at one position: `w` is bytes (alloc, cow, copy, grow, rehash, drop) or
 /// nanoseconds (lock, recv); live_* only for alloc.
-pub type Site = { kind: List[u8], func: u32, line: i64, n: i64, w: i64, live_n: i64, live_w: i64 }
-pub type Label = { parent: u32, key: List[u8], value: List[u8] }
-pub type Thread = { id: i64, start_ns: i64, end_ns: i64, samples: i64, dropped: i64 }
-pub type Point = { ns: i64, live: i64, peak: i64, allocs: i64, threads: i64 }
+type Site = { kind: List[u8], func: u32, line: i64, n: i64, w: i64, live_n: i64, live_w: i64 }
+type Label = { parent: u32, key: List[u8], value: List[u8] }
+type Thread = { id: i64, start_ns: i64, end_ns: i64, samples: i64, dropped: i64 }
+type Point = { ns: i64, live: i64, peak: i64, allocs: i64, threads: i64 }
 
-pub type Summary = {
+type Summary = {
     samples: i64, dropped: i64, allocs: i64, alloc_bytes: i64, frees: i64, live: i64,
     live_n: i64, peak: i64, threads_started: i64, threads_exited: i64,
 }
 
-pub type Profile = {
+type Profile = {
     program: List[u8], version: List[u8], reason: List[u8], what: List[u8], clock: List[u8],
     hz: i64, period_ns: i64, duration_ns: i64, clean_exit: bool,
     files: List[List[u8]],
@@ -47,39 +47,39 @@ pub type Profile = {
     sum: Summary,
 }
 
-fn s(x: str) -> List[u8] { sys.lit(x) }
+private fn s(x: str) -> List[u8] { sys.lit(x) }
 
-fn empty() -> Profile {
+private fn empty() -> Profile {
     Profile(List.new(), List.new(), List.new(), List.new(), List.new(), 0, 0, 0, false, List.new(), List.new(), List.new(), List.new(), List.new(), List.new(), List.new(), List.new(), Summary(0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 }
 
-fn int_of(d: json.Doc, o: u32, key: str) -> i64 {
+private fn int_of(d: json.Doc, o: u32, key: str) -> i64 {
     match json.field(d, o, key) {
         Some(v) => json.as_int(d, v).unwrap_or(0)
         None => 0
     }
 }
 
-fn str_of(d: json.Doc, o: u32, key: str) -> List[u8] {
+private fn str_of(d: json.Doc, o: u32, key: str) -> List[u8] {
     match json.field(d, o, key) {
         Some(v) => json.as_str(d, v).unwrap_or(List.new())
         None => List.new()
     }
 }
 
-fn bool_of(d: json.Doc, o: u32, key: str) -> bool {
+private fn bool_of(d: json.Doc, o: u32, key: str) -> bool {
     match json.field(d, o, key) {
         Some(v) => json.as_bool(d, v).unwrap_or(false)
         None => false
     }
 }
 
-fn set_at(inout xs: List[List[u8]], i: usize, v: List[u8]) {
+private fn set_at(inout xs: List[List[u8]], i: usize, v: List[u8]) {
     while xs.len() <= i { xs.push(List.new()) }
     xs[i] = v
 }
 
-fn frames_of(d: json.Doc, o: u32) -> List[Frame] {
+private fn frames_of(d: json.Doc, o: u32) -> List[Frame] {
     let mut out: List[Frame] = List.new()
     match json.field(d, o, "frames") {
         Some(arr) => {
@@ -96,7 +96,7 @@ fn frames_of(d: json.Doc, o: u32) -> List[Frame] {
 }
 
 /// The profile in `text`, or what is wrong with it.
-pub fn parse(text: List[u8]) -> Result[Profile, List[u8]] {
+fn parse(text: List[u8]) -> Result[Profile, List[u8]] {
     let mut p = empty()
     let mut lineno: u64 = 0
     let mut seen_header = false
@@ -169,9 +169,9 @@ pub fn parse(text: List[u8]) -> Result[Profile, List[u8]] {
 
 /// `major.minor` of a version `major.minor.patch` (the text up to the second dot).
 /// this tool's version (the VERSION file; the same major.minor as the toolchain it goes with)
-pub fn tool_version() -> List[u8] { bytes.trim(sys.lit(VERSION_FILE)) }
+fn tool_version() -> List[u8] { bytes.trim(sys.lit(VERSION_FILE)) }
 
-pub fn major_minor(v: List[u8]) -> List[u8] {
+fn major_minor(v: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut dots = 0
     for b in v {
@@ -189,7 +189,7 @@ pub fn major_minor(v: List[u8]) -> List[u8] {
 /// An Eider name as its module writes it: the compiler's `<module>__0<package>[_s<path>]__f`
 /// becomes `<module>.f` (`bytes__0std__append` is `bytes.append`), `<module>__f` becomes
 /// `<module>.f`; methods (`Restore.drop`), closures and generic instances keep their spelling.
-pub fn demangle(raw: List[u8]) -> List[u8] {
+fn demangle(raw: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut i: usize = 0
     let n = raw.len()
@@ -212,7 +212,7 @@ pub fn demangle(raw: List[u8]) -> List[u8] {
 }
 
 /// The display name of function `id`.
-pub fn fn_name(p: Profile, id: u32) -> List[u8] {
+fn fn_name(p: Profile, id: u32) -> List[u8] {
     if id == TRUNC { return s("[truncated]") }
     if id == 0 { return s("[runtime]") }
     let i = id as usize
@@ -225,7 +225,7 @@ pub fn fn_name(p: Profile, id: u32) -> List[u8] {
 }
 
 /// The source file of function `id` ("" if unknown).
-pub fn fn_file(p: Profile, id: u32) -> List[u8] {
+fn fn_file(p: Profile, id: u32) -> List[u8] {
     let i = id as usize
     if id == TRUNC || i >= p.fn_file.len() { return List.new() }
     let f = p.fn_file[i] as usize
@@ -234,7 +234,7 @@ pub fn fn_file(p: Profile, id: u32) -> List[u8] {
 }
 
 /// `file:line` of a position in function `id` (`file` alone for line 0).
-pub fn position(p: Profile, id: u32, line: i64) -> List[u8] {
+fn position(p: Profile, id: u32, line: i64) -> List[u8] {
     let mut out = fn_file(p, id)
     if line > 0 {
         out.push(58)
@@ -244,7 +244,7 @@ pub fn position(p: Profile, id: u32, line: i64) -> List[u8] {
 }
 
 /// The value of label `key` in label set `id` (its own pair or an ancestor's), if any.
-pub fn label_value(p: Profile, id: u32, key: List[u8]) -> Option[List[u8]] {
+fn label_value(p: Profile, id: u32, key: List[u8]) -> Option[List[u8]] {
     let mut cur = id.copy()
     let mut guard: u32 = 0
     while cur != 0 && (cur as usize) < p.labels.len() && guard < 65536 {
@@ -257,7 +257,7 @@ pub fn label_value(p: Profile, id: u32, key: List[u8]) -> Option[List[u8]] {
 }
 
 /// Label set `id` as `k=v,k=v` (outermost first).
-pub fn label_text(p: Profile, id: u32) -> List[u8] {
+fn label_text(p: Profile, id: u32) -> List[u8] {
     let mut parts: List[List[u8]] = List.new()
     let mut cur = id.copy()
     while cur != 0 && (cur as usize) < p.labels.len() {
@@ -279,7 +279,7 @@ pub fn label_text(p: Profile, id: u32) -> List[u8] {
 }
 
 /// Whether label set `id` has `key=value` (`want` is `key=value`; empty matches everything).
-pub fn label_matches(p: Profile, id: u32, want: List[u8]) -> bool {
+fn label_matches(p: Profile, id: u32, want: List[u8]) -> bool {
     if want.len() == 0 { return true }
     match bytes.find_byte(want, 61, 0) {
         Some(eq) => {
