@@ -20,7 +20,7 @@ The files, the build and the dependencies. What the tool does is in the [README]
 [`eider`](https://github.com/eider-lang/eider-lang/blob/main/docs/site/tooling/eider.md) picks
 (`scripts/env.sh`): `$EIDER_TOOLCHAIN` (an installed toolchain's directory, or an eider-lang
 checkout for unreleased work: `EIDER_TOOLCHAIN=../eider-lang sh tests/run.sh`), else the
-installed release for `eider.toml`'s `eider = "0.13"` (`eider toolchain show`). Install
+installed release for `eider.toml`'s `eider = "0.14"` (`eider toolchain show`). Install
 `eider` and the latest toolchain with eider-lang's `install.sh --toolchain`; without either
 it stops with exit 2 and says so, and also when the toolchain's MAJOR.MINOR is not this
 tool's. eiderc and eider-pkg run through `eider`, or directly when it is not on the PATH.
