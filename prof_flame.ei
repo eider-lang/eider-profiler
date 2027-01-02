@@ -2,13 +2,12 @@
 // interactive flame graph (`flame`): one HTML file with the stacks as JSON and a small
 // script that draws them as SVG (no network, no library).
 
-import core.sys
 import std.bytes
 import json
 import eider_profiler.prof_model as m
 
-private fn s(x: str) -> List[u8] { sys.lit(x) }
-private fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
+private fn s(x: str) -> List[u8] { x.bytes() }
+private fn is(a: List[u8], x: str) -> bool { bytes.eq(a, x.bytes()) }
 
 /// The kinds of stacks a profile has, in a fixed order.
 fn kinds(p: m.Profile) -> List[List[u8]] {
@@ -201,7 +200,7 @@ private fn page_head() -> List[u8] {
         "<div id=\"wrap\"><svg id=\"g\" xmlns=\"http://www.w3.org/2000/svg\"></svg></div>",
         "<script id=\"data\" type=\"application/json\">",
     ] {
-        bytes.append(inout t, sys.lit(l))
+        bytes.append(inout t, l.bytes())
         t.push(10)
     }
     t.pop()
@@ -256,7 +255,7 @@ private fn page_tail() -> List[u8] {
         r"})();",
         "</script></body></html>",
     ] {
-        bytes.append(inout t, sys.lit(l))
+        bytes.append(inout t, l.bytes())
         t.push(10)
     }
     t

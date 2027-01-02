@@ -1,15 +1,14 @@
 // prof_report: what a profile says, as tables (`report`), as JSON (`report --json`), and
 // against another profile (`diff`).
 
-import core.sys
 import std.bytes
 import std.sort
 import json
 import eider_profiler.prof_model as m
 import eider_profiler.prof_text as tx
 
-private fn s(x: str) -> List[u8] { sys.lit(x) }
-private fn is(a: List[u8], x: str) -> bool { bytes.eq(a, sys.lit(x)) }
+private fn s(x: str) -> List[u8] { x.bytes() }
+private fn is(a: List[u8], x: str) -> bool { bytes.eq(a, x.bytes()) }
 
 /// What to show: at most `top` rows per table, only stacks whose labels match `label`
 /// (`key=value`, or empty), and the cpu split by label key `by` (empty: none).

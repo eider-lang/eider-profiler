@@ -1,9 +1,8 @@
 // prof_text: numbers and tables as text.
 
-import core.sys
 import std.bytes
 
-private fn s(x: str) -> List[u8] { sys.lit(x) }
+private fn s(x: str) -> List[u8] { x.bytes() }
 
 /// `n / d` as a percentage with one decimal ("12.3%"); "-" when d is 0.
 fn pct(n: i64, d: i64) -> List[u8] {
